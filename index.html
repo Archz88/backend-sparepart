@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10454F">
+<title>Stok Sparepart</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* ═══════════════ Token desain ═══════════════
+   Bahasa rupa: panel mesin pabrik — enamel abu dingin, marka kuning
+   keselamatan, dan jendela angka gelap seperti counter mekanis. */
+:root{
+  --concrete:#E8EAED; --panel:#FFFFFF; --steel:#161B20; --slate:#5C6670;
+  --rule:#C9CED4; --deep:#10454F; --deep-lo:#E3EEF0;
+  --amber:#E0940C; --amber-lo:#FDF3DF;
+  --in:#146B3A; --in-lo:#E4F1E9; --out:#8F2727; --out-lo:#F7E7E7;
+  --mono:ui-monospace,"Roboto Mono","SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --pad:14px; --r:10px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--sans); background:var(--concrete); color:var(--steel);
+  font-size:15px; line-height:1.45;
+  padding-bottom:calc(66px + env(safe-area-inset-bottom));
+  overscroll-behavior-y:contain;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+
+/* Label kecil bergaya pelat stempel */
+.eyebrow{
+  font-size:10.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--slate);
+}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ═══════════════ Bilah atas ═══════════════ */
+header{
+  position:sticky;top:0;z-index:40; background:var(--deep); color:#fff;
+  padding:calc(10px + env(safe-area-inset-top)) var(--pad) 10px;
+  display:flex;align-items:center;gap:10px;
+  box-shadow:0 1px 0 rgba(0,0,0,.2);
+}
+header h1{font-size:15px;font-weight:650;margin:0;flex:1;letter-spacing:.01em}
+header .sub{font-size:11px;opacity:.72;font-weight:400;display:block;letter-spacing:.04em}
+.dot{width:8px;height:8px;border-radius:50%;background:#7FD1A0;flex:none}
+.dot.off{background:#E0940C}
+.dot.err{background:#F08A8A}
+.iconbtn{
+  color:#fff;opacity:.85;padding:6px 8px;border-radius:8px;font-size:12px;
+  border:1px solid rgba(255,255,255,.28);
+}
+
+/* ═══════════════ Tab bawah ═══════════════ */
+nav.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:45; background:var(--panel);
+  border-top:1px solid var(--rule); display:grid;grid-template-columns:repeat(3,1fr);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+nav.tabs button{
+  padding:9px 4px 10px; display:flex;flex-direction:column;align-items:center;gap:3px;
+  color:var(--slate); font-size:11px; font-weight:600; letter-spacing:.02em;
+  border-top:2.5px solid transparent; margin-top:-1px;
+}
+nav.tabs button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7}
+nav.tabs button[aria-selected="true"]{color:var(--deep);border-top-color:var(--deep)}
+
+/* ═══════════════ Struktur umum ═══════════════ */
+main{padding:var(--pad);max-width:760px;margin:0 auto}
+section[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:var(--r);overflow:hidden}
+.card+.card{margin-top:12px}
+.card-h{padding:11px var(--pad);border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px}
+.card-b{padding:var(--pad)}
+.muted{color:var(--slate)}
+.empty{padding:30px 18px;text-align:center;color:var(--slate);font-size:14px}
+.empty b{display:block;color:var(--steel);font-size:15px;margin-bottom:4px}
+
+/* ═══════════════ Kontrol ═══════════════ */
+label.f{display:block;margin-bottom:12px}
+label.f>.eyebrow{display:block;margin-bottom:5px}
+input[type=text],input[type=number],input[type=date],select,textarea{
+  width:100%;padding:11px 12px;border:1px solid var(--rule);border-radius:8px;
+  background:#fff;font-size:16px;
+}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--deep);outline-offset:1px}
+.btn{
+  display:block;width:100%;padding:13px;border-radius:9px;background:var(--deep);
+  color:#fff;font-weight:650;font-size:15px;text-align:center;
+}
+.btn.ghost{background:#fff;color:var(--deep);border:1.5px solid var(--deep)}
+.btn.amber{background:var(--amber);color:#241A00}
+.btn:disabled{opacity:.45}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Pemilih (sparepart / mesin) berupa tombol besar */
+.picker{
+  width:100%;text-align:left;padding:11px 12px;border:1px solid var(--rule);
+  border-radius:8px;background:#fff;display:flex;align-items:center;gap:10px;min-height:46px;
+}
+.picker .ph{color:var(--slate)}
+.picker .chev{margin-left:auto;color:var(--slate);font-size:12px}
+.picker b{font-weight:600}
+.picker small{display:block;color:var(--slate);font-size:11.5px;font-weight:400}
+
+/* Segmented tipe transaksi */
+.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.seg button{
+  padding:10px 6px;border:1.5px solid var(--rule);border-radius:8px;background:#fff;
+  font-size:13.5px;font-weight:600;color:var(--slate);
+}
+.seg button[aria-pressed="true"]{border-color:var(--deep);background:var(--deep-lo);color:var(--deep)}
+.seg button[aria-pressed="true"][data-t="Masuk"]{border-color:var(--in);background:var(--in-lo);color:var(--in)}
+.seg button[aria-pressed="true"][data-t="Keluar"]{border-color:var(--out);background:var(--out-lo);color:var(--out)}
+
+/* ═══════════════ Daftar stok ═══════════════ */
+.filters{display:flex;gap:6px;margin:10px 0 12px;overflow-x:auto;padding-bottom:2px}
+.chip{
+  flex:none;padding:7px 12px;border-radius:20px;border:1px solid var(--rule);
+  background:#fff;font-size:12.5px;font-weight:600;color:var(--slate);white-space:nowrap;
+}
+.chip[aria-pressed="true"]{background:var(--steel);border-color:var(--steel);color:#fff}
+.chip .n{font-family:var(--mono);opacity:.8;margin-left:5px}
+
+ul.list{list-style:none;margin:0;padding:0}
+ul.list>li+li{border-top:1px solid var(--rule)}
+.item{
+  width:100%;display:flex;align-items:center;gap:11px;padding:12px var(--pad);text-align:left;
+}
+.item:active{background:#F3F5F7}
+.bar{width:3px;align-self:stretch;border-radius:2px;background:var(--rule);flex:none}
+.bar.menipis{background:var(--amber)} .bar.habis{background:var(--out)}
+.item .nm{flex:1;min-width:0}
+.item .nm b{display:block;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .nm span{font-size:11.5px;color:var(--slate);font-family:var(--mono)}
+.qty{text-align:right;flex:none}
+.qty b{font-family:var(--mono);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.qty span{display:block;font-size:10.5px;color:var(--slate);letter-spacing:.05em}
+.qty.menipis b{color:var(--amber)} .qty.habis b{color:var(--out)}
+
+/* ═══════════════ Jendela angka (elemen tanda tangan) ═══════════════ */
+.readout{
+  background:var(--steel);color:#fff;border-radius:var(--r);padding:16px var(--pad);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.45);
+}
+.readout .eyebrow{color:#8B98A3}
+.readout .big{
+  font-family:var(--mono);font-size:44px;line-height:1.05;font-weight:600;
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:4px;
+}
+.readout .big.menipis{color:#F5B942} .readout .big.habis{color:#F08A8A}
+.readout .unit{font-size:15px;color:#9AA6B0;margin-left:7px;font-family:var(--sans)}
+.readout .meta{display:flex;gap:18px;margin-top:12px;padding-top:11px;border-top:1px solid #2E353C}
+.readout .meta div{font-size:11px;color:#8B98A3}
+.readout .meta b{display:block;color:#fff;font-family:var(--mono);font-size:14px;margin-top:2px}
+/* Marka keselamatan: pita garis miring saat stok menipis/habis */
+.hazard{
+  margin-top:12px;padding:8px 11px;border-radius:7px;font-size:12.5px;font-weight:600;
+  color:#241A00;
+  background:repeating-linear-gradient(45deg,#E0940C 0 11px,#F0C15E 11px 22px);
+}
+.hazard.habis{color:#fff;background:repeating-linear-gradient(45deg,#8F2727 0 11px,#B04A4A 11px 22px)}
+
+/* ═══════════════ Tabel (kartu stok / rekap) ═══════════════ */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{
+  background:#F1F3F5;text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);
+  font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--slate);
+  white-space:nowrap;font-weight:700;
+}
+td{padding:9px 10px;border-bottom:1px solid #E9ECEF;vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+td.n{font-family:var(--mono);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.saldo{font-family:var(--mono);text-align:right;font-weight:600;background:#F6F8F9;white-space:nowrap}
+.tag{
+  display:inline-block;padding:2px 7px;border-radius:4px;font-size:10.5px;font-weight:700;
+  letter-spacing:.05em;white-space:nowrap;
+}
+.tag.Masuk{background:var(--in-lo);color:var(--in)}
+.tag.Keluar{background:var(--out-lo);color:var(--out)}
+.tag.Koreksi{background:var(--amber-lo);color:#8A5A00}
+.tag[class*="Stok"]{background:#E7EAED;color:var(--slate)}
+.pos{color:var(--in)} .neg{color:var(--out)}
+
+/* Kotak hitungan selisih opname */
+.note{
+  margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#EDF2F3;
+  border-left:3px solid var(--deep);font-size:13px;line-height:1.55;
+}
+.note b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* Penanda anomali */
+.flag{
+  display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:3px 7px;
+  border-radius:5px;background:var(--amber-lo);color:#7A4E00;font-size:11px;font-weight:600;
+  border-left:3px solid var(--amber);
+}
+
+/* ═══════════════ Draft input ═══════════════ */
+.draft-row{display:flex;gap:10px;align-items:flex-start;padding:11px var(--pad)}
+.draft-row+.draft-row{border-top:1px solid var(--rule)}
+.draft-row .d{flex:1;min-width:0}
+.draft-row .d b{font-size:14px;font-weight:600}
+.draft-row .d small{display:block;color:var(--slate);font-size:11.5px;margin-top:1px}
+.del{color:var(--out);font-size:12px;font-weight:700;padding:5px 8px;border:1px solid var(--out-lo);border-radius:6px;flex:none}
+
+/* ═══════════════ Overlay pemilih & dialog ═══════════════ */
+.sheet{
+  position:fixed;inset:0;z-index:60;background:var(--concrete);display:flex;flex-direction:column;
+}
+.sheet[hidden]{display:none}
+.sheet-h{
+  background:var(--deep);color:#fff;padding:calc(10px + env(safe-area-inset-top)) var(--pad) 10px;
+  display:flex;align-items:center;gap:10px;
+}
+.sheet-h b{flex:1;font-size:15px}
+.sheet-search{padding:10px var(--pad);background:var(--panel);border-bottom:1px solid var(--rule)}
+.sheet-list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet-list .item{background:var(--panel);border-bottom:1px solid var(--rule)}
+
+/* Toast */
+#toast{
+  position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--steel);color:#fff;padding:11px 16px;border-radius:9px;font-size:13.5px;
+  z-index:80;max-width:88vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.28);
+}
+#toast[hidden]{display:none}
+#toast.bad{background:var(--out)} #toast.good{background:var(--in)}
+
+@media (prefers-reduced-motion:no-preference){
+  #toast{animation:pop .18s ease-out}
+  @keyframes pop{from{opacity:0;transform:translate(-50%,8px)}}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="dot" id="dot"></span>
+  <h1>Stok Sparepart<span class="sub" id="hsub">memuat…</span></h1>
+  <button class="iconbtn" id="btnSync">Sinkron</button>
+  <button class="iconbtn" id="btnCfg">⚙</button>
+</header>
+
+<main>
+
+<!-- ═══════════ TAB 1 : STOK ═══════════ -->
+<section id="tab-stok">
+  <div class="filters">
+    <button class="chip" data-f="all" aria-pressed="true">Semua <span class="n" id="cAll">0</span></button>
+    <button class="chip" data-f="perhatian">Perlu perhatian <span class="n" id="cWarn">0</span></button>
+    <button class="chip" data-f="habis">Habis <span class="n" id="cOut">0</span></button>
+  </div>
+  <input type="text" id="qStok" placeholder="Cari nama atau kode sparepart" autocomplete="off">
+  <div class="card" style="margin-top:12px">
+    <ul class="list" id="listStok"></ul>
+  </div>
+</section>
+
+<!-- ═══════════ TAB 1b : DETAIL SPAREPART ═══════════ -->
+<section id="tab-detail" hidden>
+  <button class="btn ghost" id="backStok" style="margin-bottom:12px">‹ Kembali ke daftar</button>
+  <div class="readout" id="detHead"></div>
+  <div class="card" style="margin-top:12px">
+    <div class="card-h"><span class="eyebrow">Kartu stok — keluar masuk</span></div>
+    <div class="tw"><table id="detTable"></table></div>
+  </div>
+</section>
+
+<!-- ═══════════ TAB 2 : MESIN ═══════════ -->
+<section id="tab-mesin" hidden>
+  <label class="f">
+    <span class="eyebrow">Pilih mesin</span>
+    <button class="picker" id="pickMesinView">
+      <span class="ph">Belum dipilih</span><span class="chev">▾</span>
+    </button>
+  </label>
+  <div id="mesinBody"></div>
+</section>
+
+<!-- ═══════════ TAB 3 : INPUT ═══════════ -->
+<section id="tab-input" hidden>
+  <div class="card">
+    <div class="card-h"><span class="eyebrow">Catat keluar masuk</span></div>
+    <div class="card-b">
+
+      <label class="f">
+        <span class="eyebrow">Jenis transaksi</span>
+        <div class="seg" id="segTipe">
+          <button data-t="Keluar" aria-pressed="true">Keluar (dipakai)</button>
+          <button data-t="Masuk" aria-pressed="false">Masuk (beli)</button>
+          <button data-t="Stok Awal" aria-pressed="false">Stok awal</button>
+          <button data-t="Koreksi" aria-pressed="false">Koreksi opname</button>
+        </div>
+      </label>
+
+      <label class="f">
+        <span class="eyebrow">Tanggal kejadian</span>
+        <input type="date" id="fTgl">
+      </label>
+
+      <label class="f">
+        <span class="eyebrow">Sparepart</span>
+        <button class="picker" id="pickSp">
+          <span class="ph">Pilih sparepart</span><span class="chev">▾</span>
+        </button>
+      </label>
+
+      <div class="row2">
+        <label class="f">
+          <span class="eyebrow" id="lblQty">Jumlah</span>
+          <input type="number" id="fQty" inputmode="decimal" step="any" placeholder="0">
+        </label>
+        <label class="f" id="wrapMesin">
+          <span class="eyebrow">Untuk mesin</span>
+          <button class="picker" id="pickMesin">
+            <span class="ph">Pilih mesin</span><span class="chev">▾</span>
+          </button>
+        </label>
+      </div>
+
+      <div id="hintQty"></div>
+
+      <label class="f">
+        <span class="eyebrow">Keterangan <span class="muted" style="letter-spacing:0;text-transform:none;font-weight:400">— opsional</span></span>
+        <input type="text" id="fKet" placeholder="mis. ganti karena aus" autocomplete="off">
+      </label>
+
+      <button class="btn ghost" id="btnAdd">+ Tambah ke daftar</button>
+    </div>
+  </div>
+
+  <div class="card" id="draftCard">
+    <div class="card-h">
+      <span class="eyebrow">Daftar siap simpan</span>
+      <span class="eyebrow mono" id="draftN" style="margin-left:auto">0 baris</span>
+    </div>
+    <div id="draftBody"></div>
+  </div>
+
+  <button class="btn" id="btnCommit" style="margin-top:12px" disabled>Simpan semua ke database</button>
+  <p class="muted" style="font-size:12px;text-align:center;margin:8px 0 0">
+    Periksa dulu daftar di atas. Setelah disimpan, koreksi dibuat sebagai baris baru.
+  </p>
+</section>
+
+</main>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="stok" aria-selected="true">
+    <svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/><circle cx="7" cy="7" r="1.6"/><circle cx="7" cy="12" r="1.6"/><circle cx="7" cy="17" r="1.6"/></svg>
+    Stok</button>
+  <button role="tab" data-tab="mesin" aria-selected="false">
+    <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8V5h10v3M8 13h3M8 16h8"/></svg>
+    Per mesin</button>
+  <button role="tab" data-tab="input" aria-selected="false">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    Input</button>
+</nav>
+
+<!-- Overlay pemilih -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-h">
+    <b id="sheetTitle">Pilih</b>
+    <button class="iconbtn" id="sheetClose">Tutup</button>
+  </div>
+  <div class="sheet-search"><input type="text" id="sheetQ" placeholder="Cari…" autocomplete="off"></div>
+  <div class="sheet-list"><ul class="list" id="sheetList"></ul></div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+/* ═══════════════════════════════════════════════════════════════
+   1. PENYIMPANAN LOKAL (IndexedDB)
+   Semua state tersimpan di HP: pengaturan, salinan data server,
+   draft input, dan antrean kirim. Jadi aplikasi tetap jalan offline
+   dan draft tidak hilang kalau HP ter-refresh.
+   ═══════════════════════════════════════════════════════════════ */
+const DB_NAME='sparepart', DB_VER=1;
+let _db=null;
+function db(){
+  if(_db) return Promise.resolve(_db);
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open(DB_NAME,DB_VER);
+    r.onupgradeneeded=()=>{
+      const d=r.result;
+      if(!d.objectStoreNames.contains('kv'))     d.createObjectStore('kv');
+      if(!d.objectStoreNames.contains('draft'))  d.createObjectStore('draft',{keyPath:'lid'});
+      if(!d.objectStoreNames.contains('outbox')) d.createObjectStore('outbox',{keyPath:'batch_id'});
+    };
+    r.onsuccess=()=>{_db=r.result;res(_db)};
+    r.onerror=()=>rej(r.error);
+  });
+}
+function tx(store,mode,fn){
+  return db().then(d=>new Promise((res,rej)=>{
+    const t=d.transaction(store,mode), s=t.objectStore(store);
+    let out; try{ out=fn(s); }catch(e){ rej(e); return; }
+    t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);
+    t.onerror=()=>rej(t.error);
+  }));
+}
+const kvGet =k=>tx('kv','readonly',s=>s.get(k));
+const kvSet =(k,v)=>tx('kv','readwrite',s=>s.put(v,k));
+const dAll  =()=>tx('draft','readonly',s=>s.getAll());
+const dPut  =o=>tx('draft','readwrite',s=>s.put(o));
+const dDel  =k=>tx('draft','readwrite',s=>s.delete(k));
+const dClear=()=>tx('draft','readwrite',s=>s.clear());
+const oAll  =()=>tx('outbox','readonly',s=>s.getAll());
+const oPut  =o=>tx('outbox','readwrite',s=>s.put(o));
+const oDel  =k=>tx('outbox','readwrite',s=>s.delete(k));
+
+/* ═══════════════════════════════════════════════════════════════
+   2. STATE APLIKASI
+   ═══════════════════════════════════════════════════════════════ */
+const S={
+  cfg:{url:'',token:'-Arch1988-'},
+  sparepart:[], mesin:[], mutasi:[],
+  draft:[], filter:'all', q:'',
+  sel:{kode:null, mesin:null},
+  form:{tipe:'Keluar', sp:null, mesin:null},
+  online:navigator.onLine, syncing:false, lastSync:null
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   3. UTILITAS
+   ═══════════════════════════════════════════════════════════════ */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+
+function todayYmd(){
+  const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000);
+  return d.toISOString().slice(0,10);
+}
+function tglShort(ymd){
+  const m=String(ymd||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!m) return ymd||'-';
+  return `${+m[3]} ${BLN[+m[2]-1]} ${m[1].slice(2)}`;
+}
+function num(n){
+  const v=Number(n)||0, neg=v<0, a=Math.abs(v);
+  const s=(Math.round(a*100)/100).toString().split('.');
+  s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return (neg?'-':'')+s.join(',');
+}
+function signed(n){ const v=Number(n)||0; return (v>0?'+':'')+num(v); }
+function days(a,b){ return Math.round((new Date(b)-new Date(a))/864e5); }
+function uid(){
+  return Date.now().toString(36).toUpperCase()+'-'+
+         Math.random().toString(36).slice(2,7).toUpperCase();
+}
+let _tt;
+function toast(msg,kind){
+  const t=$('toast'); t.textContent=msg; t.className=kind||'';
+  t.hidden=false; clearTimeout(_tt); _tt=setTimeout(()=>t.hidden=true, kind==='bad'?4200:2400);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   4. PERHITUNGAN — stok SELALU dihitung ulang dari mutasi,
+      tidak pernah disimpan sebagai angka.
+   ═══════════════════════════════════════════════════════════════ */
+function stokMap(){
+  const m={};
+  for(const r of S.mutasi) m[r.kode]=(m[r.kode]||0)+(Number(r.qty)||0);
+  return m;
+}
+function statusOf(stok,min){
+  if(stok<=0) return 'habis';
+  if(min>0 && stok<=min) return 'menipis';
+  return 'aman';
+}
+function rowsOf(kode){
+  return S.mutasi.filter(r=>r.kode===kode)
+    .sort((a,b)=> a.tanggal===b.tanggal ? String(a.id).localeCompare(String(b.id))
+                                        : a.tanggal.localeCompare(b.tanggal));
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   5. JARINGAN — POST dulu, JSONP kalau CORS memblokir,
+      antrean kalau dua-duanya gagal.
+   ═══════════════════════════════════════════════════════════════ */
+function jsonp(payload){
+  return new Promise((res,rej)=>{
+    const cb='cb_'+Math.random().toString(36).slice(2);
+    const sc=document.createElement('script');
+    const to=setTimeout(()=>{cleanup();rej(new Error('Server tidak menjawab'))},30000);
+    function cleanup(){ clearTimeout(to); delete window[cb]; sc.remove(); }
+    window[cb]=d=>{ cleanup(); res(d); };
+    sc.onerror=()=>{ cleanup(); rej(new Error('Gagal menghubungi server')); };
+    sc.src=S.cfg.url+'?callback='+cb+'&payload='+encodeURIComponent(JSON.stringify(payload));
+    document.body.appendChild(sc);
+  });
+}
+async function api(payload){
+  if(!S.cfg.url) throw new Error('URL server belum diisi. Buka ⚙ untuk mengatur.');
+  const body={...payload, token:S.cfg.token};
+  try{
+    const r=await fetch(S.cfg.url,{
+      method:'POST', redirect:'follow',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify(body)
+    });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return await r.json();
+  }catch(e){
+    return await jsonp(body);            // jalur cadangan
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   6. SINKRONISASI
+   ═══════════════════════════════════════════════════════════════ */
+function setDot(){
+  const d=$('dot');
+  d.className='dot'+(S.syncing?'':(S.online?'':' off'));
+  if(!S.cfg.url) d.className='dot err';
+  $('hsub').textContent = S.syncing ? 'menyinkronkan…'
+    : !S.cfg.url ? 'server belum diatur'
+    : !S.online ? 'mode luring — data tersimpan di HP'
+    : S.lastSync ? 'tersinkron '+S.lastSync : 'siap';
+}
+async function loadCache(){
+  const c=await kvGet('cache');
+  if(c){ S.sparepart=c.sparepart||[]; S.mesin=c.mesin||[]; S.mutasi=c.mutasi||[];
+         S.lastSync=c.at||null; }
+  S.cfg=(await kvGet('cfg'))||S.cfg;
+  S.draft=(await dAll())||[];
+}
+async function sync(loud){
+  if(!S.cfg.url){ if(loud) toast('Isi dulu URL server lewat tombol ⚙','bad'); return; }
+  if(S.syncing) return;
+  S.syncing=true; setDot();
+  try{
+    await flushOutbox();
+    const r=await api({action:'bootstrap'});
+    if(!r||!r.ok) throw new Error((r&&r.error)||'Gagal memuat data');
+    S.sparepart=r.sparepart; S.mesin=r.mesin; S.mutasi=r.mutasi;
+    S.lastSync=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+    await kvSet('cache',{sparepart:S.sparepart,mesin:S.mesin,mutasi:S.mutasi,at:S.lastSync});
+    renderAll();
+    if(loud) toast('Data terbaru dimuat','good');
+  }catch(e){
+    if(loud) toast(e.message,'bad');
+  }finally{ S.syncing=false; setDot(); }
+}
+/** Kirim ulang batch yang sempat gagal terkirim. */
+async function flushOutbox(){
+  const q=await oAll();
+  for(const b of q){
+    try{
+      const r=await api({action:'commit',batch_id:b.batch_id,rows:b.rows});
+      if(r&&r.ok) await oDel(b.batch_id);
+    }catch(e){ break; }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   7. TAB 1 — DAFTAR STOK
+   ═══════════════════════════════════════════════════════════════ */
+function renderStok(){
+  const sm=stokMap();
+  let arr=S.sparepart.filter(s=>s.aktif).map(s=>{
+    const stok=sm[s.kode]||0;
+    return {...s, stok, st:statusOf(stok,s.stok_min)};
+  });
+
+  $('cAll').textContent=arr.length;
+  $('cWarn').textContent=arr.filter(x=>x.st!=='aman').length;
+  $('cOut').textContent=arr.filter(x=>x.st==='habis').length;
+
+  if(S.filter==='perhatian') arr=arr.filter(x=>x.st!=='aman');
+  if(S.filter==='habis')     arr=arr.filter(x=>x.st==='habis');
+  const q=S.q.trim().toLowerCase();
+  if(q) arr=arr.filter(x=>(x.nama+' '+x.kode+' '+x.kategori).toLowerCase().includes(q));
+
+  const rank={habis:0,menipis:1,aman:2};
+  arr.sort((a,b)=> rank[a.st]-rank[b.st] || a.nama.localeCompare(b.nama));
+
+  const ul=$('listStok');
+  if(!arr.length){
+    ul.innerHTML=`<li><div class="empty"><b>Belum ada yang cocok</b>${
+      S.sparepart.length? 'Coba ubah kata pencarian atau filter.'
+      : 'Isi dulu tab Sparepart di Google Sheet, lalu tekan Sinkron.'}</div></li>`;
+    return;
+  }
+  ul.innerHTML=arr.map(x=>`
+    <li><button class="item" data-kode="${esc(x.kode)}">
+      <span class="bar ${x.st}"></span>
+      <span class="nm"><b>${esc(x.nama)}</b><span>${esc(x.kode)}${x.kategori?' · '+esc(x.kategori):''}</span></span>
+      <span class="qty ${x.st}"><b>${num(x.stok)}</b><span>${esc(x.satuan)}</span></span>
+    </button></li>`).join('');
+  ul.querySelectorAll('[data-kode]').forEach(b=>
+    b.onclick=()=>openDetail(b.dataset.kode));
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   8. TAB 1b — KARTU STOK SATU SPAREPART (dengan saldo berjalan)
+   ═══════════════════════════════════════════════════════════════ */
+function openDetail(kode){
+  S.sel.kode=kode; show('detail'); renderDetail();
+  window.scrollTo(0,0);
+}
+function renderDetail(){
+  const sp=S.sparepart.find(s=>s.kode===S.sel.kode);
+  if(!sp){ show('stok'); return; }
+  const rows=rowsOf(sp.kode);
+  const stok=rows.reduce((a,r)=>a+(Number(r.qty)||0),0);
+  const st=statusOf(stok,sp.stok_min);
+
+  const lastIn =[...rows].reverse().find(r=>r.qty>0);
+  const lastOut=[...rows].reverse().find(r=>r.qty<0);
+
+  $('detHead').innerHTML=`
+    <span class="eyebrow">${esc(sp.kode)}${sp.kategori?' · '+esc(sp.kategori):''}</span>
+    <div style="font-size:16px;font-weight:650;margin-top:3px">${esc(sp.nama)}</div>
+    <div class="big ${st}">${num(stok)}<span class="unit">${esc(sp.satuan)}</span></div>
+    <div class="meta">
+      <div>Stok minimum<b>${num(sp.stok_min)}</b></div>
+      <div>Terakhir masuk<b>${lastIn?tglShort(lastIn.tanggal):'—'}</b></div>
+      <div>Terakhir keluar<b>${lastOut?tglShort(lastOut.tanggal):'—'}</b></div>
+    </div>
+    ${st==='habis'?`<div class="hazard habis">Stok habis — segera pesan ulang</div>`
+     :st==='menipis'?`<div class="hazard">Stok menipis, tersisa ${num(stok)} ${esc(sp.satuan)} (minimum ${num(sp.stok_min)})</div>`:''}`;
+
+  // Saldo dihitung maju (kronologis), lalu ditampilkan terbaru di atas.
+  let run=0; const withRun=rows.map(r=>{ run+=Number(r.qty)||0; return {...r,saldo:run}; });
+  const view=withRun.reverse();
+
+  $('detTable').innerHTML = !view.length
+    ? `<tbody><tr><td><div class="empty"><b>Belum ada catatan</b>Catat transaksi pertama di tab Input.</div></td></tr></tbody>`
+    : `<thead><tr><th>Tanggal</th><th>Jenis</th><th style="text-align:right">Jumlah</th>
+        <th>Mesin</th><th style="text-align:right">Saldo</th><th>Keterangan</th></tr></thead>
+       <tbody>${view.map(r=>`<tr>
+         <td style="white-space:nowrap">${tglShort(r.tanggal)}</td>
+         <td><span class="tag ${esc(r.tipe).replace(/\s/g,'')}">${esc(r.tipe)}</span></td>
+         <td class="n ${r.qty<0?'neg':'pos'}">${signed(r.qty)}</td>
+         <td>${esc(r.mesin||'—')}</td>
+         <td class="saldo">${num(r.saldo)}</td>
+         <td class="muted" style="font-size:12px">${esc(r.ket||'')}</td>
+       </tr>`).join('')}</tbody>`;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   9. TAB 2 — RIWAYAT PER MESIN + DETEKSI ANOMALI
+   Anomali = jarak antar penggantian jauh lebih pendek dari biasanya.
+   Aturan: kalau sudah ada >=3 jarak, tandai jarak < 50% dari median.
+           kalau data masih sedikit, tandai jarak <= 14 hari.
+   ═══════════════════════════════════════════════════════════════ */
+function median(a){
+  if(!a.length) return 0;
+  const s=[...a].sort((x,y)=>x-y), m=s.length>>1;
+  return s.length%2 ? s[m] : (s[m-1]+s[m])/2;
+}
+function analisaMesin(no){
+  const keluar=S.mutasi.filter(r=>r.mesin===no && r.qty<0)
+    .sort((a,b)=>a.tanggal.localeCompare(b.tanggal));
+  const perKode={};
+  for(const r of keluar) (perKode[r.kode]=perKode[r.kode]||[]).push(r);
+
+  const flags={}, ringkas=[];
+  for(const kode in perKode){
+    const ev=perKode[kode];
+    const gaps=[]; for(let i=1;i<ev.length;i++) gaps.push(days(ev[i-1].tanggal,ev[i].tanggal));
+    const med=median(gaps);
+    for(let i=1;i<ev.length;i++){
+      const g=gaps[i-1];
+      const cepat = gaps.length>=3 ? (med>0 && g<med*0.5) : (g<=14);
+      if(cepat) flags[ev[i].id]={gap:g, med:Math.round(med), n:gaps.length};
+    }
+    ringkas.push({
+      kode, nama:ev[0].nama, n:ev.length,
+      total:ev.reduce((a,r)=>a+Math.abs(r.qty),0), satuan:ev[0].satuan,
+      // Median, bukan rata-rata: satu kejadian ekstrem tidak menggeser angka acuan.
+      rata: gaps.length? Math.round(median(gaps)) : null,
+      last: ev[ev.length-1].tanggal
+    });
+  }
+  ringkas.sort((a,b)=>b.n-a.n || a.nama.localeCompare(b.nama));
+  return {keluar:keluar.reverse(), flags, ringkas};
+}
+function renderMesin(){
+  const no=S.sel.mesin;
+  const p=$('pickMesinView');
+  if(!no){
+    p.innerHTML='<span class="ph">Belum dipilih</span><span class="chev">▾</span>';
+    $('mesinBody').innerHTML=`<div class="card"><div class="empty"><b>Pilih mesin dulu</b>Riwayat pemakaian sparepart mesin itu akan muncul di sini.</div></div>`;
+    return;
+  }
+  const m=S.mesin.find(x=>x.no===no);
+  p.innerHTML=`<span><b>${esc(no)}</b>${m&&m.ket?`<small>${esc(m.ket)}</small>`:''}</span><span class="chev">▾</span>`;
+
+  const {keluar,flags,ringkas}=analisaMesin(no);
+  const nFlag=Object.keys(flags).length;
+
+  const head=`
+    <div class="readout">
+      <span class="eyebrow">Pemakaian mesin ${esc(no)}</span>
+      <div class="big">${num(keluar.length)}<span class="unit">catatan keluar</span></div>
+      <div class="meta">
+        <div>Jenis sparepart<b>${ringkas.length}</b></div>
+        <div>Terakhir dipakai<b>${keluar.length?tglShort(keluar[0].tanggal):'—'}</b></div>
+        <div>Perlu diperiksa<b>${nFlag}</b></div>
+      </div>
+      ${nFlag?`<div class="hazard">${nFlag} penggantian terjadi lebih cepat dari biasanya — periksa penyebabnya</div>`:''}
+    </div>`;
+
+  const tblRingkas = ringkas.length ? `
+    <div class="card" style="margin-top:12px">
+      <div class="card-h"><span class="eyebrow">Sparepart yang paling sering diganti</span></div>
+      <div class="tw"><table>
+        <thead><tr><th>Sparepart</th><th style="text-align:right">Kali</th>
+          <th style="text-align:right">Total</th><th style="text-align:right">Jarak wajar</th><th>Terakhir</th></tr></thead>
+        <tbody>${ringkas.map(r=>`<tr>
+          <td><b>${esc(r.nama)}</b><br><span class="muted mono" style="font-size:11px">${esc(r.kode)}</span></td>
+          <td class="n">${r.n}</td>
+          <td class="n">${num(r.total)} ${esc(r.satuan)}</td>
+          <td class="n">${r.rata!==null?r.rata+' hr':'—'}</td>
+          <td style="white-space:nowrap">${tglShort(r.last)}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`:'';
+
+  const tblRiwayat = `
+    <div class="card" style="margin-top:12px">
+      <div class="card-h"><span class="eyebrow">Riwayat lengkap</span></div>
+      <div class="tw">${ keluar.length ? `<table>
+        <thead><tr><th>Tanggal</th><th>Sparepart</th><th style="text-align:right">Jumlah</th><th>Keterangan</th></tr></thead>
+        <tbody>${keluar.map(r=>{
+          const f=flags[r.id];
+          return `<tr>
+            <td style="white-space:nowrap">${tglShort(r.tanggal)}</td>
+            <td><b>${esc(r.nama)}</b>${f?`<div class="flag">Baru ${f.gap} hari sejak ganti sebelumnya${
+                 f.n>=3?` (biasanya ±${f.med} hari)`:''}</div>`:''}</td>
+            <td class="n neg">${signed(r.qty)}</td>
+            <td class="muted" style="font-size:12px">${esc(r.ket||'')}</td>
+          </tr>`;}).join('')}</tbody></table>`
+        : `<div class="empty"><b>Belum ada pemakaian</b>Mesin ini belum pernah tercatat menerima sparepart.</div>` }
+      </div>
+    </div>`;
+
+  $('mesinBody').innerHTML=head+tblRingkas+tblRiwayat;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   10. TAB 3 — INPUT & DRAFT
+   ═══════════════════════════════════════════════════════════════ */
+function setTipe(t){
+  S.form.tipe=t;
+  document.querySelectorAll('#segTipe button').forEach(b=>
+    b.setAttribute('aria-pressed', String(b.dataset.t===t)));
+  $('wrapMesin').style.display = (t==='Keluar') ? '' : 'none';
+  // Saat opname, yang diketik adalah angka yang benar-benar dipegang orang
+  // gudang (hasil hitung fisik). Selisihnya dihitung aplikasi, bukan di kepala.
+  const kor = (t==='Koreksi');
+  $('lblQty').textContent = kor ? 'Hasil hitung fisik' : 'Jumlah';
+  $('fQty').placeholder = kor ? 'mis. 47' : '0';
+  hintQty();
+}
+
+/** Stok tercatat sebuah sparepart, sudah memperhitungkan baris draft
+ *  yang belum disimpan — supaya selisih opname tidak dihitung dua kali. */
+function tercatat(kode){
+  let v = stokMap()[kode] || 0;
+  for(const d of S.draft){
+    if(d.kode!==kode) continue;
+    v += d.tipe==='Keluar' ? -Math.abs(d.qty)
+       : d.tipe==='Koreksi' ? d.qty
+       : Math.abs(d.qty);
+  }
+  return v;
+}
+function renderPickSp(){
+  const b=$('pickSp'), sp=S.form.sp;
+  if(!sp){ b.innerHTML='<span class="ph">Pilih sparepart</span><span class="chev">▾</span>'; return; }
+  // Pakai tercatat(), bukan stokMap(), supaya angka di tombol sama dengan
+  // angka yang dipakai menghitung selisih opname.
+  const stok=tercatat(sp.kode);
+  b.innerHTML=`<span><b>${esc(sp.nama)}</b><small>${esc(sp.kode)} · stok ${num(stok)} ${esc(sp.satuan)}</small></span><span class="chev">▾</span>`;
+}
+function renderPickMesin(){
+  const b=$('pickMesin'), m=S.form.mesin;
+  b.innerHTML = m ? `<span><b>${esc(m)}</b></span><span class="chev">▾</span>`
+                  : '<span class="ph">Pilih mesin</span><span class="chev">▾</span>';
+}
+/** Peringatan pengeluaran melebihi stok, dan hitungan selisih saat opname. */
+function hintQty(){
+  const h=$('hintQty'); h.innerHTML='';
+  const sp=S.form.sp; if(!sp) return;
+  const raw=$('fQty').value; if(raw==='') return;
+  const v=Number(raw); if(isNaN(v)) return;
+  const ada=tercatat(sp.kode);
+
+  if(S.form.tipe==='Keluar'){
+    if(Math.abs(v)>ada){
+      h.innerHTML=`<div class="hazard" style="margin:0 0 12px">Stok tercatat tinggal ${num(ada)} ${esc(sp.satuan)}. Boleh tetap disimpan kalau barang masuk memang belum sempat dicatat.</div>`;
+    }
+    return;
+  }
+
+  if(S.form.tipe==='Koreksi'){
+    const sel=v-ada;
+    h.innerHTML=
+      `<div class="note">Stok tercatat <b>${num(ada)}</b> → hitung fisik <b>${num(v)}</b><br>
+       Selisih yang akan disimpan: <b class="${sel<0?'neg':sel>0?'pos':''}">${sel===0?'0':signed(sel)}</b> ${esc(sp.satuan)}${
+       sel===0?' — sudah cocok, tidak perlu dicatat':''}</div>` +
+      ($('fTgl').value!==todayYmd()
+        ? `<div class="hazard" style="margin:0 0 12px">Tanggal bukan hari ini. Selisih dihitung terhadap stok saat ini, jadi opname sebaiknya dicatat di hari penghitungan.</div>`
+        : '');
+  }
+}
+function renderDraft(){
+  const b=$('draftBody');
+  $('draftN').textContent=S.draft.length+' baris';
+  $('btnCommit').disabled=!S.draft.length;
+  if(!S.draft.length){
+    b.innerHTML=`<div class="empty"><b>Daftar masih kosong</b>Isi formulir di atas, lalu tekan “Tambah ke daftar”.</div>`;
+    return;
+  }
+  b.innerHTML=S.draft.map(d=>`
+    <div class="draft-row">
+      <div class="d">
+        <b>${esc(d.nama)}</b>
+        <small>${tglShort(d.tanggal)} · <span class="tag ${d.tipe.replace(/\s/g,'')}">${esc(d.tipe)}</span>
+        <span class="mono">${signed(d.tipe==='Keluar'?-Math.abs(d.qty):d.qty)} ${esc(d.satuan)}</span>${
+        d.fisik!=null?' <span class="muted">(fisik '+num(d.fisik)+')</span>':''}${
+        d.mesin?' · mesin '+esc(d.mesin):''}${d.ket?' · '+esc(d.ket):''}</small>
+      </div>
+      <button class="del" data-lid="${esc(d.lid)}">Hapus</button>
+    </div>`).join('');
+  b.querySelectorAll('[data-lid]').forEach(x=>x.onclick=async()=>{
+    await dDel(x.dataset.lid);
+    S.draft=S.draft.filter(d=>d.lid!==x.dataset.lid);
+    renderDraft(); hintQty();
+  });
+}
+async function addDraft(){
+  const sp=S.form.sp;
+  if(!sp) return toast('Pilih sparepart dulu','bad');
+  const txt=$('fQty').value.trim();
+  if(txt==='') return toast(S.form.tipe==='Koreksi'?'Hasil hitung fisik belum diisi':'Jumlah belum diisi','bad');
+  const raw=Number(txt);
+  if(isNaN(raw)) return toast('Angka tidak terbaca','bad');
+  if(raw<0) return toast('Angka tidak boleh minus','bad');
+  const tgl=$('fTgl').value || todayYmd();
+  if(S.form.tipe==='Keluar' && !S.form.mesin) return toast('Pilih nomor mesin dulu','bad');
+
+  let qty=Math.abs(raw), ket=$('fKet').value.trim(), fisik=null;
+  if(S.form.tipe==='Koreksi'){
+    // Yang masuk buku besar adalah SELISIH, bukan angka fisik. Dengan begitu
+    // stok tetap murni hasil penjumlahan, dan jejak "kurang berapa" tidak hilang.
+    fisik=raw;
+    qty=raw-tercatat(sp.kode);
+    if(qty===0) return toast('Stok sudah cocok, tidak perlu dicatat','good');
+    ket=(ket?ket+' — ':'')+'hasil hitung fisik '+num(fisik);
+  }else if(qty===0){
+    return toast('Jumlah belum diisi','bad');
+  }
+
+  const row={
+    lid:uid(), tanggal:tgl, kode:sp.kode, nama:sp.nama, tipe:S.form.tipe,
+    qty, satuan:sp.satuan, fisik,
+    mesin:S.form.tipe==='Keluar'?S.form.mesin:'', ket
+  };
+  await dPut(row); S.draft.push(row);
+
+  // Tanggal & mesin sengaja TIDAK direset agar input berturut-turut cepat.
+  $('fQty').value=''; $('fKet').value=''; S.form.sp=null;
+  renderPickSp(); renderDraft(); hintQty();
+  toast('Ditambahkan ke daftar','good');
+}
+async function commit(){
+  if(!S.draft.length) return;
+  if(!S.cfg.url) return toast('Isi dulu URL server lewat tombol ⚙','bad');
+  const btn=$('btnCommit'); btn.disabled=true; btn.textContent='Menyimpan…';
+
+  const batch_id='BT-'+uid();
+  const rows=S.draft.map(({lid,fisik,...r})=>r);
+  await oPut({batch_id, rows, at:Date.now()});     // aman dulu di antrean
+
+  try{
+    const r=await api({action:'commit', batch_id, rows});
+    if(!r||!r.ok) throw new Error((r&&r.error)||'Server menolak data');
+    await oDel(batch_id);
+    await dClear(); S.draft=[];
+    renderDraft();
+    toast(r.duplicate?'Data ini sudah tersimpan sebelumnya':`${r.saved} baris tersimpan`,'good');
+    await sync(false);
+    show('stok');
+  }catch(e){
+    // Draft TIDAK dihapus. Batch tetap di antrean dan dikirim ulang otomatis;
+    // batch_id yang sama membuat server menolak duplikat.
+    toast('Belum terkirim: '+e.message+'. Tersimpan di antrean, akan dikirim ulang.','bad');
+  }finally{
+    btn.textContent='Simpan semua ke database'; btn.disabled=!S.draft.length;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   11. OVERLAY PEMILIH
+   ═══════════════════════════════════════════════════════════════ */
+let sheetPick=null, sheetData=[];
+function openSheet(title, items, onPick){
+  $('sheetTitle').textContent=title; sheetData=items; sheetPick=onPick;
+  $('sheetQ').value=''; $('sheet').hidden=false; drawSheet('');
+  setTimeout(()=>$('sheetQ').focus(),60);
+}
+function drawSheet(q){
+  q=q.trim().toLowerCase();
+  const arr=q? sheetData.filter(i=>i.search.includes(q)) : sheetData;
+  const ul=$('sheetList');
+  ul.innerHTML = arr.length ? arr.map((i,ix)=>`
+    <li><button class="item" data-ix="${sheetData.indexOf(i)}">
+      <span class="nm"><b>${esc(i.title)}</b><span>${esc(i.sub||'')}</span></span>
+      ${i.right?`<span class="qty ${i.rightClass||''}"><b>${esc(i.right)}</b><span>${esc(i.rightSub||'')}</span></span>`:''}
+    </button></li>`).join('')
+    : `<li><div class="empty"><b>Tidak ketemu</b>Tambahkan dulu di Google Sheet, lalu tekan Sinkron.</div></li>`;
+  ul.querySelectorAll('[data-ix]').forEach(b=>b.onclick=()=>{
+    $('sheet').hidden=true; sheetPick(sheetData[+b.dataset.ix].val);
+  });
+}
+function spItems(){
+  return S.sparepart.filter(s=>s.aktif).map(s=>{
+    const stok=tercatat(s.kode), st=statusOf(stok,s.stok_min);
+    return {title:s.nama, sub:s.kode+(s.kategori?' · '+s.kategori:''),
+            right:num(stok), rightSub:s.satuan, rightClass:st,
+            search:(s.nama+' '+s.kode+' '+s.kategori).toLowerCase(), val:s};
+  }).sort((a,b)=>a.title.localeCompare(b.title));
+}
+function msItems(){
+  return S.mesin.filter(m=>m.aktif).map(m=>({
+    title:m.no, sub:m.ket||'', search:(m.no+' '+m.ket).toLowerCase(), val:m.no
+  }));
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   12. NAVIGASI & PENGATURAN
+   ═══════════════════════════════════════════════════════════════ */
+function show(tab){
+  const map={stok:'tab-stok',detail:'tab-detail',mesin:'tab-mesin',input:'tab-input'};
+  for(const k in map) $(map[k]).hidden = (k!==tab);
+  const nav = tab==='detail' ? 'stok' : tab;
+  document.querySelectorAll('nav.tabs button').forEach(b=>
+    b.setAttribute('aria-selected', String(b.dataset.tab===nav)));
+  if(tab==='stok') renderStok();
+  if(tab==='detail') renderDetail();
+  if(tab==='mesin') renderMesin();
+  if(tab==='input') renderDraft();
+}
+function renderAll(){
+  renderStok();
+  if(!$('tab-detail').hidden) renderDetail();
+  if(!$('tab-mesin').hidden) renderMesin();
+  renderPickSp(); renderPickMesin(); renderDraft();
+}
+async function konfigurasi(){
+  const url=prompt('URL web app Apps Script\n(berakhiran /exec)', S.cfg.url||'');
+  if(url===null) return;
+  const tok=prompt('Token (harus sama dengan TOKEN di Code.gs)', S.cfg.token||'-Arch1988-');
+  if(tok===null) return;
+  S.cfg={url:url.trim(), token:tok.trim()};
+  await kvSet('cfg',S.cfg);
+  setDot(); sync(true);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   13. PASANG EVENT & JALANKAN
+   ═══════════════════════════════════════════════════════════════ */
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+$('backStok').onclick=()=>show('stok');
+$('btnSync').onclick=()=>sync(true);
+$('btnCfg').onclick=konfigurasi;
+$('sheetClose').onclick=()=>{$('sheet').hidden=true};
+$('sheetQ').oninput=e=>drawSheet(e.target.value);
+$('qStok').oninput=e=>{S.q=e.target.value; renderStok()};
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+  S.filter=c.dataset.f;
+  document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',String(x===c)));
+  renderStok();
+});
+document.querySelectorAll('#segTipe button').forEach(b=>b.onclick=()=>setTipe(b.dataset.t));
+$('pickSp').onclick=()=>openSheet('Pilih sparepart', spItems(), sp=>{S.form.sp=sp;renderPickSp();hintQty()});
+$('pickMesin').onclick=()=>openSheet('Pilih mesin', msItems(), no=>{S.form.mesin=no;renderPickMesin()});
+$('pickMesinView').onclick=()=>openSheet('Pilih mesin', msItems(), no=>{S.sel.mesin=no;renderMesin()});
+$('fQty').oninput=hintQty;
+$('fTgl').onchange=hintQty;
+$('btnAdd').onclick=addDraft;
+$('btnCommit').onclick=commit;
+window.addEventListener('online', ()=>{S.online=true;setDot();sync(false)});
+window.addEventListener('offline',()=>{S.online=false;setDot()});
+
+(async function init(){
+  await loadCache();
+  $('fTgl').value=todayYmd();
+  setTipe('Keluar');
+  setDot(); renderAll(); show('stok');
+  if(S.cfg.url) sync(false); else toast('Tekan ⚙ untuk mengisi URL server','bad');
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
